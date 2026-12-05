@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { RiffrecProvider } from "riffrec";
 
 import { auth, onAuthStateChanged } from "@/lib/firebase";
 import appCss from "../styles.css?url";
@@ -144,6 +145,14 @@ function RootComponent() {
     });
     return () => unsubscribe();
   }, [router, queryClient]);
+
+  if (import.meta.env.DEV) {
+    return (
+      <RiffrecProvider forceEnable live={{}}>
+        <Outlet />
+      </RiffrecProvider>
+    );
+  }
 
   return <Outlet />;
 }
