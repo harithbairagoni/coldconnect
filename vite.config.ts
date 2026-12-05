@@ -16,7 +16,7 @@ export default defineConfig({
     },
   },
   nitro: {
-    preset: "node-server",
+    preset: process.env.VERCEL === "1" ? "vercel" : "node-server",
   },
   tanstackStart: {
     // Redirect TanStack Start's bundled server & client entries to src/server.ts and src/client.tsx
