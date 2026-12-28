@@ -1,3 +1,5 @@
+import { OutreachProgress } from "@/components/OutreachProgress";
+import { readOutreachDraft } from "@/lib/outreachDraft";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -69,6 +71,14 @@ function PitchCoachPage() {
   const targetConnectionId = searchParams.id || searchParams.connectionId;
   const meetingId = searchParams.meetingId;
   const { user, profile } = useAuth();
+  const userId = user?.uid;
+  const outreachDraft = useMemo(
+    () =>
+      !meetingId && userId && targetConnectionId
+        ? readOutreachDraft(userId, targetConnectionId)
+        : null,
+    [meetingId, userId, targetConnectionId],
+  );
   const navigate = useNavigate();
   const fallbackDestination = useMemo(() => {
     if (meetingId && targetConnectionId) {
@@ -138,10 +148,7 @@ function PitchCoachPage() {
     async function load() {
       if (!user?.uid) return;
 
-      console.log("[ColdConnect] Practice Pitch connection ID:", targetConnectionId);
-
       if (!targetConnectionId) {
-        console.log("[ColdConnect] No connection ID specified for Practice Pitch");
         if (isMounted) {
           setLoadError("not_specified");
           setConnection(null);
@@ -156,7 +163,6 @@ function PitchCoachPage() {
           setLoading(true);
           setLoadError(null);
         }
-        console.log("[ColdConnect] Loading connection:", targetConnectionId);
 
         const currentConn = await fetchUserConnection(user.uid, targetConnectionId);
         if (!isMounted) return;
@@ -169,8 +175,6 @@ function PitchCoachPage() {
           return;
         }
 
-        console.log("[ColdConnect] Loaded connection:", currentConn.id);
-        console.log("[ColdConnect] Connection name:", currentConn.name);
         setConnection(currentConn);
 
         if (meetingId) {
@@ -181,7 +185,6 @@ function PitchCoachPage() {
         }
 
         if (currentConn.id) {
-          console.log("[ColdConnect] Loading pitch session for connection:", currentConn.id);
           const sessions = await fetchConnectionPitchSessions(user.uid, currentConn.id);
           if (isMounted) {
             setPastSessions(sessions);
@@ -676,6 +679,13 @@ function PitchCoachPage() {
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-3xl mx-auto px-container-padding py-6 flex flex-col gap-6">
+        <OutreachProgress current="Rehearsal" />
+        {outreachDraft && (
+          <aside className="cc-rehearsal-draft" aria-label="Your opener">
+            <h2>Your opener</h2>
+            <p>{outreachDraft}</p>
+          </aside>
+        )}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-24">
             <div className="w-10 h-10 border-4 border-primary-container border-t-transparent rounded-full animate-spin mb-4" />

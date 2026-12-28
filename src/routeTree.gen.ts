@@ -23,6 +23,7 @@ import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedImportLinkedinRouteImport } from './routes/_authenticated/import-linkedin'
 import { Route as AuthenticatedPersonRouteImport } from './routes/_authenticated/person'
 import { Route as AuthenticatedPitchPrepRouteImport } from './routes/_authenticated/pitch-prep'
+import { Route as AuthenticatedPrepRouteImport } from './routes/_authenticated/prep'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProfilePreviewRouteImport } from './routes/_authenticated/profile-preview'
 import { Route as AuthenticatedRecordRouteImport } from './routes/_authenticated/record'
@@ -102,6 +103,11 @@ const AuthenticatedPitchPrepRoute = AuthenticatedPitchPrepRouteImport.update({
   path: '/pitch-prep',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPrepRoute = AuthenticatedPrepRouteImport.update({
+  id: '/prep',
+  path: '/prep',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/import-linkedin': typeof AuthenticatedImportLinkedinRoute
   '/person': typeof AuthenticatedPersonRoute
   '/pitch-prep': typeof AuthenticatedPitchPrepRoute
+  '/prep': typeof AuthenticatedPrepRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/profile-preview': typeof AuthenticatedProfilePreviewRoute
   '/record': typeof AuthenticatedRecordRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/import-linkedin': typeof AuthenticatedImportLinkedinRoute
   '/person': typeof AuthenticatedPersonRoute
   '/pitch-prep': typeof AuthenticatedPitchPrepRoute
+  '/prep': typeof AuthenticatedPrepRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/profile-preview': typeof AuthenticatedProfilePreviewRoute
   '/record': typeof AuthenticatedRecordRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/_authenticated/import-linkedin': typeof AuthenticatedImportLinkedinRoute
   '/_authenticated/person': typeof AuthenticatedPersonRoute
   '/_authenticated/pitch-prep': typeof AuthenticatedPitchPrepRoute
+  '/_authenticated/prep': typeof AuthenticatedPrepRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/profile-preview': typeof AuthenticatedProfilePreviewRoute
   '/_authenticated/record': typeof AuthenticatedRecordRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/import-linkedin'
     | '/person'
     | '/pitch-prep'
+    | '/prep'
     | '/profile'
     | '/profile-preview'
     | '/record'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/import-linkedin'
     | '/person'
     | '/pitch-prep'
+    | '/prep'
     | '/profile'
     | '/profile-preview'
     | '/record'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/_authenticated/import-linkedin'
     | '/_authenticated/person'
     | '/_authenticated/pitch-prep'
+    | '/_authenticated/prep'
     | '/_authenticated/profile'
     | '/_authenticated/profile-preview'
     | '/_authenticated/record'
@@ -352,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPitchPrepRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/prep': {
+      id: '/_authenticated/prep'
+      path: '/prep'
+      fullPath: '/prep'
+      preLoaderRoute: typeof AuthenticatedPrepRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
@@ -393,6 +412,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedImportLinkedinRoute: typeof AuthenticatedImportLinkedinRoute
   AuthenticatedPersonRoute: typeof AuthenticatedPersonRoute
   AuthenticatedPitchPrepRoute: typeof AuthenticatedPitchPrepRoute
+  AuthenticatedPrepRoute: typeof AuthenticatedPrepRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedProfilePreviewRoute: typeof AuthenticatedProfilePreviewRoute
   AuthenticatedRecordRoute: typeof AuthenticatedRecordRoute
@@ -410,6 +430,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedImportLinkedinRoute: AuthenticatedImportLinkedinRoute,
   AuthenticatedPersonRoute: AuthenticatedPersonRoute,
   AuthenticatedPitchPrepRoute: AuthenticatedPitchPrepRoute,
+  AuthenticatedPrepRoute: AuthenticatedPrepRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedProfilePreviewRoute: AuthenticatedProfilePreviewRoute,
   AuthenticatedRecordRoute: AuthenticatedRecordRoute,

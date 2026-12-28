@@ -1,7 +1,9 @@
+import { OutreachProgress } from "@/components/OutreachProgress";
+import { SocialEvidenceCard } from "@/components/SocialEvidenceCard";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { doc, onSnapshot, db } from "@/lib/firebase";
+import { doc, onSnapshot, db, localGuestPreview } from "@/lib/firebase";
 import {
   fetchUserConnection,
   fetchUserConnections,
@@ -894,11 +896,17 @@ function ConnectionProfilePage() {
 
   // If connection is in "researching" status upon landing, ensure background research request is in-flight
   useEffect(() => {
-    if (!user?.uid || !connection?.id) return;
+    if (localGuestPreview || !user?.uid || !connection?.id) return;
     const hasUrl = Boolean(connection.linkedinURL || connection.linkedinUrl);
     if (connection.researchStatus === "researching" && hasUrl && !researching) {
+      const connectionId = connection.id;
       triggerResearchPerson(connection.id, false).catch((err) => {
         console.warn("[ColdConnect] Auto-research trigger notice:", err);
+        setConnection((current) =>
+          current?.id === connectionId && current.researchStatus === "researching"
+            ? { ...current, researchStatus: "failed", researchError: "Research could not start." }
+            : current,
+        );
       });
     }
   }, [user?.uid, connection?.id, connection?.researchStatus]);
@@ -922,7 +930,7 @@ function ConnectionProfilePage() {
   };
 
   const handleTriggerResearch = async (forceRefresh: boolean = false) => {
-    if (!user?.uid || !connection?.id) return;
+    if (localGuestPreview || !user?.uid || !connection?.id) return;
 
     const hasUrl = Boolean(connection.linkedinURL || connection.linkedinUrl);
     if (!hasUrl) {
@@ -1232,6 +1240,7 @@ function ConnectionProfilePage() {
           </div>
         ) : (
           <>
+            <OutreachProgress current="Research" />
             {/* ================= 1. COMPACT CONNECTION HERO ================= */}
             <section className="bg-surface-container-lowest p-4 sm:p-5 rounded-2xl border border-surface-variant/40 shadow-xs flex flex-col gap-3">
               <div className="flex items-center gap-3.5">
@@ -1391,6 +1400,16 @@ function ConnectionProfilePage() {
               })()}
             </section>
 
+            {connection.id && (
+              <SocialEvidenceCard
+                key={connection.id}
+                connectionId={connection.id}
+                personName={connection.name}
+                motive={connection.meetingPurpose ?? ""}
+                evidence={connection.socialEvidence ?? []}
+              />
+            )}
+
             {/* EXTRACTED RESEARCH / INTELLIGENCE DATA */}
             {(() => {
               const norm = connection.researchData?.normalizedProfile;
@@ -1440,9 +1459,10 @@ function ConnectionProfilePage() {
 
               const isResearched = connection.researchStatus === "completed";
               const isResearching =
-                connection.researchStatus === "researching" ||
-                connection.researchStatus === "queued" ||
-                researching;
+                !localGuestPreview &&
+                (connection.researchStatus === "researching" ||
+                  connection.researchStatus === "queued" ||
+                  researching);
               const isIntelGenerating =
                 connection.intelligenceStatus === "generating" || generatingIntelligence;
               const hasIntel = connection.intelligenceStatus === "completed";
@@ -1490,7 +1510,7 @@ function ConnectionProfilePage() {
                       <span>{intelligenceActionError}</span>
                     </div>
                   )}
-                  {connection.researchError && (
+                  {!localGuestPreview && connection.researchError && (
                     <div className="p-3 bg-error-container/20 border border-error/30 rounded-xl flex items-center justify-between gap-2 text-xs text-error">
                       <div className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-[16px]">error</span>
@@ -1518,7 +1538,11 @@ function ConnectionProfilePage() {
                       </div>
 
                       {/* Header Badge Status */}
-                      {isResearching ? (
+                      {localGuestPreview ? (
+                        <span className="text-xs text-on-surface-variant">
+                          Live research unavailable in guest preview
+                        </span>
+                      ) : isResearching ? (
                         <div className="flex items-center gap-1.5 px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded-full text-[10px] font-bold">
                           <div className="w-2.5 h-2.5 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
                           <span>RESEARCHING...</span>
@@ -1541,8 +1565,16 @@ function ConnectionProfilePage() {
                         </div>
                       ) : !hasLinkedinUrl ? (
                         <span className="text-[10px] font-medium text-on-surface-variant italic">
-                          LinkedIn profile not provided
+                          Add a LinkedIn profile URL to start research
                         </span>
+                      ) : !isFailed ? (
+                        <button
+                          type="button"
+                          onClick={() => handleTriggerResearch()}
+                          className="min-h-11 px-2 text-xs font-semibold text-primary underline"
+                        >
+                          Start research
+                        </button>
                       ) : null}
                     </div>
 
@@ -1553,11 +1585,10 @@ function ConnectionProfilePage() {
                           <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
                           <div>
                             <h4 className="text-xs font-bold text-primary">
-                              Synthesizing Mentorship Intelligence...
+                              Researching the LinkedIn profile…
                             </h4>
                             <p className="text-[11px] text-on-surface-variant mt-0.5">
-                              Analyzing public professional trajectory, transitions, and
-                              high-leverage learning opportunities.
+                              You can leave this page and come back for the results.
                             </p>
                           </div>
                         </div>
@@ -2787,12 +2818,6 @@ function ConnectionProfilePage() {
             <Link
               to="/record"
               search={{ id: connection.id, connectionId: connection.id }}
-              onClick={() => {
-                console.log("[ColdConnect] Practice Pitch clicked");
-                console.log(`[ColdConnect] Current connection ID: ${connection.id}`);
-                console.log(`[ColdConnect] Current connection name: ${connection.name}`);
-                console.log("[ColdConnect] Navigating to Practice Pitch");
-              }}
               className="flex-1 h-11 bg-primary-container text-on-primary hover:opacity-95 rounded-xl font-label-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all shadow-tactile active:scale-[0.98]"
             >
               <span>Practice Pitch</span>

@@ -10,7 +10,7 @@ import {
   generateConnectionIntelligence,
   generateConnectionConversationStrategy,
 } from "@/services/dataServices";
-import { db, collection, onSnapshot } from "@/lib/firebase";
+import { db, collection, onSnapshot, localGuestPreview } from "@/lib/firebase";
 import { Connection } from "@/types/models";
 import { useAppBack } from "@/hooks/useAppBack";
 
@@ -341,19 +341,12 @@ function PersonPage() {
 
     const hasUrl = Boolean(targetConn.linkedinURL || targetConn.linkedinUrl);
 
-    console.log("[ColdConnect] Research button clicked");
-    console.log(`[ColdConnect] connectionId: ${connId}`);
-    console.log(`[ColdConnect] authenticated user present: ${Boolean(user?.uid)}`);
-    console.log(`[ColdConnect] connection found: ${Boolean(targetConn)}`);
-    console.log(`[ColdConnect] linkedinUrl present: ${hasUrl}`);
-
     if (!hasUrl) {
       setResearchError("LinkedIn URL is required to research this person.");
       setTimeout(() => setResearchError(null), 5000);
       return;
     }
 
-    console.log("[ColdConnect] research request started");
     setResearchingId(connId);
     setResearchError(null);
 
@@ -620,9 +613,9 @@ function PersonPage() {
         >
           <span className="material-symbols-outlined text-[24px]">arrow_back</span>
         </button>
-        <h1 className="font-display text-headline-md font-bold text-primary dark:text-primary-fixed">
+        <span className="font-display text-headline-md font-bold text-primary dark:text-primary-fixed">
           ColdConnect
-        </h1>
+        </span>
         <div className="flex items-center gap-2">
           <Link
             to="/add-person"
@@ -645,6 +638,10 @@ function PersonPage() {
       </header>
 
       <main className="flex-1 px-container-padding pt-20 pb-36 flex flex-col gap-6 max-w-3xl mx-auto w-full">
+        <div className="cc-section-masthead">
+          <h1>Your people</h1>
+          <p>Find a connection and pick up where you left off.</p>
+        </div>
         {/* Search & Filter Bar */}
         <section className="flex flex-col gap-3 mt-2">
           <div className="relative">
@@ -653,6 +650,7 @@ function PersonPage() {
             </span>
             <input
               type="text"
+              aria-label="Search connections"
               placeholder="Search by name, company, role, interests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -904,8 +902,12 @@ function PersonPage() {
                   <h3 className="font-headline-md text-headline-md">Know Them</h3>
                 </div>
                 <div className="flex items-center gap-2">
-                  {selectedConnection.researchStatus === "researching" ||
-                  researchingId === selectedConnection.id ? (
+                  {localGuestPreview ? (
+                    <span className="text-xs text-on-surface-variant">
+                      Live research unavailable in guest preview
+                    </span>
+                  ) : selectedConnection.researchStatus === "researching" ||
+                    researchingId === selectedConnection.id ? (
                     <button
                       disabled
                       className="px-3.5 py-1.5 bg-primary/10 text-primary border border-primary/30 rounded-lg text-xs font-semibold flex items-center gap-1.5"
@@ -1360,12 +1362,6 @@ function PersonPage() {
             <Link
               to="/record"
               search={{ id: selectedConnection.id, connectionId: selectedConnection.id }}
-              onClick={() => {
-                console.log("[ColdConnect] Practice Pitch clicked");
-                console.log(`[ColdConnect] Current connection ID: ${selectedConnection.id}`);
-                console.log(`[ColdConnect] Current connection name: ${selectedConnection.name}`);
-                console.log("[ColdConnect] Navigating to Practice Pitch");
-              }}
               className="flex-1 bg-primary-container text-on-primary h-14 rounded-xl font-label-md text-label-md flex items-center justify-center gap-2 shadow-tactile active:scale-95 transition-all"
             >
               Practice Pitch

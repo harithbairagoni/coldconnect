@@ -348,9 +348,9 @@ function UpcomingAndPitchPrepPage() {
           >
             <span className="material-symbols-outlined text-[24px]">arrow_back</span>
           </button>
-          <h1 className="font-display text-headline-md font-bold text-primary dark:text-primary-fixed">
-            Upcoming & Preparation
-          </h1>
+          <span className="font-display text-headline-md font-bold text-primary dark:text-primary-fixed">
+            ColdConnect
+          </span>
           <Link
             to="/profile"
             className="w-8 h-8 rounded-full overflow-hidden bg-surface-variant flex items-center justify-center block border border-surface-variant"
@@ -363,13 +363,9 @@ function UpcomingAndPitchPrepPage() {
       <main className="max-w-5xl mx-auto px-container-padding py-stack-gap">
         {/* Action & Filter Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pt-2">
-          <div>
-            <h2 className="font-headline-lg-mobile md:font-headline-lg text-primary font-bold">
-              Scheduled Meetings
-            </h2>
-            <p className="font-body-md text-caption text-on-surface-variant">
-              Manage your connection meetings, readiness score, and pitch plan.
-            </p>
+          <div className="cc-section-masthead">
+            <h1>Meetings</h1>
+            <p>Prepare for what’s next or revisit a conversation.</p>
           </div>
 
           <div className="flex items-center gap-3">
@@ -989,17 +985,6 @@ function UpcomingAndPitchPrepPage() {
                         connectionId: (selectedConnection?.id ||
                           selectedMeeting.connectionId) as string,
                         meetingId: selectedMeeting.id,
-                      }}
-                      onClick={() => {
-                        const targetId = selectedConnection?.id || selectedMeeting.connectionId;
-                        const targetName =
-                          selectedConnection?.name ||
-                          selectedMeeting.connectionName ||
-                          "Connection";
-                        console.log("[ColdConnect] Practice Pitch clicked");
-                        console.log(`[ColdConnect] Current connection ID: ${targetId}`);
-                        console.log(`[ColdConnect] Current connection name: ${targetName}`);
-                        console.log("[ColdConnect] Navigating to Practice Pitch");
                       }}
                       className="inline-flex items-center justify-center gap-2 w-full bg-primary-container text-white py-3 rounded-xl font-label-md hover:opacity-90 transition-opacity active:scale-[0.99] shadow-sm"
                     >
