@@ -13,6 +13,8 @@ export function apiDevMiddlewarePlugin(): Plugin {
 
     const connResearchMatch = pathname.match(/^\/api\/connections\/([^/?#]+)\/research/);
     const isResearchPerson = pathname === "/api/research-person";
+    const isSocialEvidence = pathname === "/api/social-evidence";
+    const isMeetingPrep = pathname.startsWith("/api/meeting-prep/");
     const isImportLinkedin = pathname === "/api/profile/import-linkedin";
     const connIntelMatch = pathname.match(/^\/api\/connections\/([^/?#]+)\/intelligence/);
     const connMentorshipMatch = pathname.match(/^\/api\/connections\/([^/?#]+)\/mentorship-match/);
@@ -33,6 +35,8 @@ export function apiDevMiddlewarePlugin(): Plugin {
       pathname.endsWith("/pitch/sessions") || pathname.endsWith("/pitch-sessions");
 
     const isHandledApi =
+      isSocialEvidence ||
+      isMeetingPrep ||
       isImportLinkedin ||
       isResearchPerson ||
       connResearchMatch ||
@@ -61,6 +65,18 @@ export function apiDevMiddlewarePlugin(): Plugin {
       res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
       res.end();
+      return;
+    }
+
+    if (process.env["VITE_LOCAL_GUEST"] === "1" && (connResearchMatch || isResearchPerson)) {
+      res.statusCode = 503;
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          success: false,
+          error: "Live research is unavailable in the guest preview.",
+        }),
+      );
       return;
     }
 
@@ -152,6 +168,12 @@ export function apiDevMiddlewarePlugin(): Plugin {
       } else if (connStrategyMatch || isStrategyMatch) {
         const { handleConversationStrategy } = await import("./routes/conversationStrategy");
         webResponse = await handleConversationStrategy(webRequest);
+      } else if (isMeetingPrep) {
+        const { handleMeetingPrep } = await import("./routes/meetingPrep");
+        webResponse = await handleMeetingPrep(webRequest);
+      } else if (isSocialEvidence) {
+        const { handleSocialEvidence } = await import("./routes/socialEvidence");
+        webResponse = await handleSocialEvidence(webRequest, process.env["VITE_LOCAL_GUEST"] === "1");
       } else if (isImportLinkedin) {
         const { handleImportLinkedin } = await import("./routes/importLinkedin");
         webResponse = await handleImportLinkedin(webRequest);

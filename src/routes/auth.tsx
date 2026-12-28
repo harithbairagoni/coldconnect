@@ -1,8 +1,12 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { localGuestPreview } from "@/lib/firebase";
 
 export const Route = createFileRoute("/auth")({
+  beforeLoad: () => {
+    if (localGuestPreview) throw redirect({ to: "/", replace: true });
+  },
   head: () => ({
     meta: [
       { title: "Sign In \u2014 ColdConnect" },
@@ -87,8 +91,20 @@ function AuthPage() {
       navigate({ to: "/", replace: true });
     } catch (err: unknown) {
       console.error("Google sign-in error:", err);
-      const errorMsg =
-        err instanceof Error ? err.message : "Google sign-in failed. Please try again.";
+      const errorObj = err as { code?: string; message?: string };
+      let errorMsg = "Google sign-in failed. Please try again.";
+      if (errorObj.code === "auth/unauthorized-domain") {
+        errorMsg =
+          "This domain is not authorized for Google sign-in yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.";
+      } else if (errorObj.code === "auth/popup-closed-by-user") {
+        errorMsg = "Google sign-in was cancelled before finishing.";
+      } else if (errorObj.code === "auth/popup-blocked") {
+        errorMsg = "Your browser blocked the Google sign-in popup. Please allow popups and try again.";
+      } else if (errorObj.code === "auth/operation-not-allowed") {
+        errorMsg = "Google sign-in is not enabled for this Firebase project.";
+      } else if (errorObj.message) {
+        errorMsg = errorObj.message;
+      }
       setError(errorMsg);
     } finally {
       setLoading(false);
@@ -99,7 +115,7 @@ function AuthPage() {
     "w-full h-12 rounded-[16px] bg-surface-container-lowest border border-surface-variant px-4 font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors";
 
   return (
-    <div className="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
+    <div className="cc-auth-shell bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
       <header className="w-full max-w-7xl mx-auto flex items-center justify-center h-16 px-container-padding">
         <h1 className="font-display text-headline-md font-bold text-primary">ColdConnect</h1>
       </header>

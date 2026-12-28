@@ -4,6 +4,8 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleImportLinkedin } from "./server/routes/importLinkedin";
 import { handleResearchPerson } from "./server/routes/researchPerson";
+import { handleSocialEvidence } from "./server/routes/socialEvidence";
+import { handleMeetingPrep } from "./server/routes/meetingPrep";
 import { handleConnectionIntelligence } from "./server/routes/connectionIntelligence";
 import { handleMentorshipMatch } from "./server/routes/mentorshipMatch";
 import { handleConversationStrategy } from "./server/routes/conversationStrategy";
@@ -58,6 +60,12 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const url = new URL(request.url);
+      if (url.pathname === "/api/social-evidence") {
+        return await handleSocialEvidence(request);
+      }
+      if (url.pathname.startsWith("/api/meeting-prep/")) {
+        return await handleMeetingPrep(request);
+      }
       const isImportLinkedin = url.pathname === "/api/profile/import-linkedin";
       const isResearchPerson = url.pathname === "/api/research-person";
       const connResearchMatch = url.pathname.match(/^\/api\/connections\/([^/?#]+)\/research/);

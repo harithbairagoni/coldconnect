@@ -1,6 +1,8 @@
+import { OutreachProgress } from "@/components/OutreachProgress";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { localGuestPreview } from "@/lib/firebase";
 import { createUserConnection, triggerResearchPerson } from "@/services/dataServices";
 import { useAppBack } from "@/hooks/useAppBack";
 
@@ -172,9 +174,9 @@ function AddPersonPage() {
       setSubmitting(true);
       setSubmittingStep("saving");
 
-      const hasValidLinkedin = Boolean(normalizedLinkedinUrl);
-      const initialResearchStatus = hasValidLinkedin ? "researching" : "not_researched";
-      const startedAt = hasValidLinkedin ? new Date().toISOString() : undefined;
+      const shouldResearch = Boolean(normalizedLinkedinUrl) && !localGuestPreview;
+      const initialResearchStatus = shouldResearch ? "researching" : "not_researched";
+      const startedAt = shouldResearch ? new Date().toISOString() : undefined;
 
       const connection = await createUserConnection(user.uid, {
         name: name.trim(),
@@ -193,11 +195,8 @@ function AddPersonPage() {
       });
 
       // If a valid LinkedIn URL exists, trigger research immediately and asynchronously
-      if (hasValidLinkedin && connection?.id) {
+      if (shouldResearch && connection?.id) {
         setSubmittingStep("researching");
-        console.log(
-          `[ColdConnect] Automatically triggering LinkedIn research for connection: ${connection.id}`,
-        );
         // Non-blocking trigger: start research in background
         triggerResearchPerson(connection.id, false).catch((err) => {
           console.warn("[Auto-Research Background Notice]", err);
@@ -244,9 +243,11 @@ function AddPersonPage() {
       </header>
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-container-padding pt-section-gap pb-40">
-        <h1 className="font-display text-display text-on-surface mb-section-gap">
-          Who are you meeting?
-        </h1>
+        <div className="cc-journey-intro">
+          <OutreachProgress current="Person" />
+          <h1>Who do you want to reach?</h1>
+          <p>Start with the person and what you hope to get from the conversation.</p>
+        </div>
 
         {generalError && (
           <div className="p-4 mb-6 bg-error-container/20 border border-error/30 text-error rounded-xl font-body-md text-sm">
@@ -292,7 +293,47 @@ function AddPersonPage() {
               )}
             </div>
 
-            {/* Required Field: LinkedIn URL */}
+            {/* Optional: Meeting Purpose */}
+            <div className="flex flex-col gap-4">
+              <label className="font-label-md text-label-md text-on-surface-variant">
+                Why do you want to connect?
+              </label>
+              <div
+                aria-label="Reason for connecting"
+                className="flex flex-wrap gap-3"
+                role="radiogroup"
+              >
+                {[
+                  { id: "career_advice", label: "Career advice" },
+                  { id: "recruiting", label: "Recruiting" },
+                  { id: "networking", label: "Networking" },
+                  { id: "industry", label: "Industry learning" },
+                  { id: "other", label: "Other" },
+                ].map((item) => (
+                  <label key={item.id} className="cursor-pointer">
+                    <input
+                      className="peer sr-only"
+                      name="purpose"
+                      type="radio"
+                      value={item.id}
+                      checked={purpose === item.id}
+                      onChange={() => setPurpose(item.id)}
+                    />
+                    <div
+                      className={`px-5 py-2.5 rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary font-label-md text-label-md transition-all active:scale-95 select-none ${
+                        purpose === item.id
+                          ? "border-2 border-primary-container bg-primary-container text-on-primary"
+                          : "border border-outline-variant bg-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                      }`}
+                    >
+                      {item.label}
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Optional LinkedIn profile for research */}
             <div className="flex flex-col gap-1.5 group">
               <label
                 className={`font-label-md text-label-md transition-colors ${
@@ -302,7 +343,7 @@ function AddPersonPage() {
                 }`}
                 htmlFor="linkedin"
               >
-                LinkedIn URL *
+                LinkedIn profile URL
               </label>
               <input
                 className={`w-full bg-surface-container-low text-on-surface font-body-lg text-body-lg px-gutter py-3 rounded-xl border-0 ring-1 ring-inset ${
@@ -407,42 +448,6 @@ function AddPersonPage() {
             </div>
           </div>
 
-          {/* Optional: Meeting Purpose */}
-          <div className="flex flex-col gap-4">
-            <label className="font-label-md text-label-md text-on-surface-variant">
-              Why are you meeting them?
-            </label>
-            <div aria-label="Meeting purpose" className="flex flex-wrap gap-3" role="radiogroup">
-              {[
-                { id: "career_advice", label: "Career advice" },
-                { id: "recruiting", label: "Recruiting" },
-                { id: "networking", label: "Networking" },
-                { id: "industry", label: "Industry learning" },
-                { id: "other", label: "Other" },
-              ].map((item) => (
-                <label key={item.id} className="cursor-pointer">
-                  <input
-                    className="peer sr-only"
-                    name="purpose"
-                    type="radio"
-                    value={item.id}
-                    checked={purpose === item.id}
-                    onChange={() => setPurpose(item.id)}
-                  />
-                  <div
-                    className={`px-5 py-2.5 rounded-full font-label-md text-label-md transition-all active:scale-95 select-none ${
-                      purpose === item.id
-                        ? "border-2 border-primary-container bg-primary-container text-on-primary"
-                        : "border border-outline-variant bg-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                    }`}
-                  >
-                    {item.label}
-                  </div>
-                </label>
-              ))}
-            </div>
-          </div>
-
           {/* Optional: Relevant Interests */}
           <div className="flex flex-col gap-3">
             <label className="font-label-md text-label-md text-on-surface-variant">
@@ -496,14 +501,14 @@ function AddPersonPage() {
               className="font-label-md text-label-md text-on-surface-variant transition-colors group-focus-within:text-primary"
               htmlFor="notes"
             >
-              Initial Notes / Context
+              What would you like to ask?
             </label>
             <textarea
               className="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-gutter py-3 rounded-xl border-0 ring-1 ring-inset ring-transparent focus:ring-primary-container focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant outline-none resize-none"
               id="notes"
               name="notes"
               rows={3}
-              placeholder="Any background context, mutual connections, or key goals..."
+              placeholder="For example, how did they move from design into product?"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -533,7 +538,9 @@ function AddPersonPage() {
               </>
             ) : (
               <>
-                <span>Add Connection</span>
+                <span>
+                  {linkedin.trim() && !localGuestPreview ? "Save and research" : "Save connection"}
+                </span>
                 <span className="material-symbols-outlined text-lg" data-icon="arrow_forward">
                   arrow_forward
                 </span>
@@ -541,7 +548,9 @@ function AddPersonPage() {
             )}
           </button>
           <p className="text-xs text-on-surface-variant/70 text-center font-body-md">
-            Just add their name and LinkedIn profile. You can add more details later.
+            {localGuestPreview
+              ? "Live research is unavailable in the guest preview."
+              : "Save with a name alone, or add a LinkedIn profile URL to start research."}
           </p>
         </div>
       </div>
