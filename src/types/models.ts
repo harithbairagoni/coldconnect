@@ -649,6 +649,7 @@ export interface Connection {
   researchCompletedAt?: string;
   researchError?: string;
   researchSources?: ResearchSource[];
+  socialEvidence?: import("../lib/socialEvidence").SocialEvidence[];
   lastResearchUpdatedAt?: string;
 
   // Mentorship Match fields (Stage 3)

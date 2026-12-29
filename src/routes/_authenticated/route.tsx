@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { auth, localGuestPreview, signInAnonymously } from "@/lib/firebase";
+import { WorkspaceNav } from "@/components/WorkspaceNav";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -10,14 +12,27 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [guestError, setGuestError] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
-      navigate({ to: "/auth", replace: true });
+      if (localGuestPreview) {
+        signInAnonymously(auth).catch(() => setGuestError(true));
+      } else {
+        navigate({ to: "/auth", replace: true });
+      }
     }
   }, [user, loading, navigate]);
 
-  if (loading) {
+  if (guestError && !user) {
+    return (
+      <p className="bg-surface text-on-surface min-h-screen p-6" role="alert">
+        The local guest session could not start. Check the Firebase emulators and reload.
+      </p>
+    );
+  }
+
+  if (loading || (localGuestPreview && !user)) {
     return (
       <div className="bg-surface text-on-surface min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -34,5 +49,12 @@ function AuthenticatedLayout() {
     return null;
   }
 
-  return <Outlet />;
+  return (
+    <div className="cc-shell">
+      <WorkspaceNav />
+      <div className="cc-route-content">
+        <Outlet />
+      </div>
+    </div>
+  );
 }

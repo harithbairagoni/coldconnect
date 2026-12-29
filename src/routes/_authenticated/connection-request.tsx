@@ -1,7 +1,10 @@
+import { OutreachProgress } from "@/components/OutreachProgress";
+import { readOutreachDraft, saveOutreachDraft } from "@/lib/outreachDraft";
+import { normalizeLinkedInUrl } from "@/lib/linkedinUrl";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchUserConnection, fetchUserConnections } from "@/services/dataServices";
+import { fetchUserConnection } from "@/services/dataServices";
 import { Connection } from "@/types/models";
 import { useAppBack } from "@/hooks/useAppBack";
 
@@ -52,6 +55,7 @@ function ConnectionRequestPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -64,11 +68,11 @@ function ConnectionRequestPage() {
           if (!isMounted) return;
           setConnection(currentConn);
           if (currentConn) {
-            const name = currentConn.name.split(" ")[0];
-            const role = currentConn.role || "professional";
-            const comp = currentConn.company || "your team";
-            const msg = `Hi ${name}, I came across your work as ${role} at ${comp} and found it really insightful. I'm exploring new opportunities in this space and would love to connect and learn from your journey.`;
-            setMessage(msg);
+            setMessage(
+              readOutreachDraft(user.uid, targetId) ??
+                currentConn.intelligenceData?.outreachMessage?.text ??
+                "",
+            );
           }
         } else if (isMounted) {
           setConnection(null);
@@ -88,17 +92,28 @@ function ConnectionRequestPage() {
   }, [user?.uid, targetId]);
 
   const handleCopy = async () => {
+    setCopyError(false);
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
-      if (channel === "linkedin" && connection?.linkedinURL) {
-        window.open(connection.linkedinURL, "_blank");
-      }
-    } catch (err) {
-      console.error("Failed to copy:", err);
+    } catch {
+      setCopyError(true);
     }
   };
+
+  const instagram = connection?.instagramHandle?.trim().replace(/^@/, "");
+  const email = connection?.email?.trim();
+  const channelName =
+    channel === "instagram" ? "Instagram" : channel === "email" ? "Email" : "LinkedIn";
+  const channelUrl =
+    channel === "instagram"
+      ? instagram && /^[\w.]+$/.test(instagram) && `https://www.instagram.com/${instagram}/`
+      : channel === "email"
+        ? email &&
+          /^[^\s@?&#]+@[^\s@?&#]+$/.test(email) &&
+          `mailto:${encodeURIComponent(email).replace("%40", "@")}`
+        : normalizeLinkedInUrl(connection?.linkedinURL || connection?.linkedinUrl);
 
   const avatarUrl =
     profile?.photoURL ||
@@ -133,13 +148,10 @@ function ConnectionRequestPage() {
       </nav>
 
       <main className="pt-[96px] pb-safe px-container-padding max-w-2xl mx-auto flex flex-col min-h-screen">
-        <header className="mb-section-gap flex flex-col gap-2">
-          <span className="font-label-md text-label-md text-primary tracking-wider uppercase">
-            Connection Request · {channel}
-          </span>
-          <h1 className="font-display text-display text-on-background leading-tight">
-            Let's make this personal.
-          </h1>
+        <header className="cc-journey-intro">
+          <OutreachProgress current="Opener" />
+          <h1>Write your opener.</h1>
+          <p>Use something you learned about them and make one clear ask.</p>
         </header>
 
         {loading ? (
@@ -187,20 +199,25 @@ function ConnectionRequestPage() {
             <section className="flex flex-col gap-2 mb-section-gap flex-1">
               <div className="message-trough bg-surface-container-low rounded-xl p-5 border border-surface-variant focus-within:border-primary transition-all relative group">
                 <textarea
+                  aria-label="Your outreach message"
                   className="w-full h-48 bg-transparent border-none focus:ring-0 resize-none font-body-lg text-body-lg text-on-background placeholder:text-outline-variant p-0 m-0 outline-none"
                   placeholder="Type your message here..."
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                 />
               </div>
-              <div className="flex justify-between items-center px-1">
+              <div className="flex flex-wrap justify-between items-center gap-2 px-1">
                 <span className="font-caption text-caption text-on-surface-variant flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-primary inline-block"></span>
                   {message.length} / 300 characters
                 </span>
-                <span className="font-caption text-caption text-outline italic">
-                  Focus on mutual interests
-                </span>
+                <Link
+                  to="/connection-profile"
+                  search={{ id: connection.id, connectionId: connection.id }}
+                  className="font-caption text-caption text-primary underline underline-offset-4"
+                >
+                  Review research
+                </Link>
               </div>
             </section>
 
@@ -210,17 +227,41 @@ function ConnectionRequestPage() {
                 We won't send this automatically.
               </div>
               <div className="flex flex-col gap-3">
+                {targetId && user && message.trim() && (
+                  <Link
+                    to="/record"
+                    search={{ id: targetId, connectionId: targetId, meetingId: undefined }}
+                    onClick={() => saveOutreachDraft(user.uid, targetId, message)}
+                    className="flex min-h-11 items-center justify-center rounded-xl border border-outline-variant font-semibold text-primary hover:bg-surface-container"
+                  >
+                    Rehearse this opener
+                  </Link>
+                )}
                 <button
                   onClick={handleCopy}
-                  className="w-full bg-primary-container text-on-primary-container font-label-md text-label-md py-4 rounded-xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-sm"
+                  disabled={!message.trim()}
+                  className="disabled:opacity-50 w-full bg-primary-container text-on-primary-container font-label-md text-label-md py-4 rounded-xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[20px]">
                     {copied ? "done" : "content_copy"}
                   </span>
-                  {copied
-                    ? "Copied to Clipboard!"
-                    : `Copy & Open ${channel === "linkedin" ? "LinkedIn" : channel === "instagram" ? "Instagram" : "Email"}`}
+                  {copied ? "Copied" : "Copy opener"}
                 </button>
+                {copyError && (
+                  <p role="alert" className="text-error">
+                    Couldn’t copy. Select the text to copy it manually.
+                  </p>
+                )}
+                {channelUrl && (
+                  <a
+                    href={channelUrl}
+                    target={channel === "email" ? undefined : "_blank"}
+                    rel={channel === "email" ? undefined : "noopener noreferrer"}
+                    className="flex min-h-11 items-center justify-center rounded-xl border border-outline-variant font-semibold text-primary hover:bg-surface-container"
+                  >
+                    Open {channelName}
+                  </a>
+                )}
               </div>
             </footer>
           </>
